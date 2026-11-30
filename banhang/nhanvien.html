@@ -1684,6 +1684,16 @@ body.phmode .stage{display:block!important;padding:0!important;margin:0;max-widt
 body.phmode .col-phone{display:block!important}
 body.phmode .col-phone .lab{display:none}
 body.phmode .phone{height:100vh;height:100dvh;min-height:0;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none}
+.qr img.qrimg{width:120px;height:auto;flex:none;border-radius:8px;background:#fff}
+.pv-qr img.qrimg{width:200px}
+.fb-qrslots{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px}
+.fb-qrslot{display:flex;flex-direction:column;align-items:center;gap:8px;width:200px;padding:12px;border:1px solid var(--line,#eadcd2);border-radius:14px}
+.fb-qrslot img{width:160px;height:auto;border-radius:8px;background:#fff}
+.fb-qrnone{width:160px;height:160px;display:grid;place-items:center;border:1.5px dashed var(--line,#e3d3c5);border-radius:10px;color:var(--muted,#8a7366);font-size:13px}
+.fb-qrbtn{display:flex;gap:8px;align-items:center}.fb-qrbtn label{cursor:pointer}
+.fb-qruse{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.fb-qruse .fb-seg{display:flex;gap:6px}.fb-qruse .fb-seg button{padding:7px 12px;border-radius:999px;border:1px solid var(--line,#e3d3c5);background:transparent;font:inherit;cursor:pointer}
+.fb-qruse .fb-seg button[aria-pressed="true"]{background:var(--rose,#b8336a);border-color:var(--rose,#b8336a);color:#fff}
 </style>
 <script src="supabase.js"></script><script src="cauhinh.js"></script>
 </head>
@@ -2054,7 +2064,7 @@ const uiqHold = () => { if (UIQ.chg && UIQ.down) { UIQ.pend = true; return true;
 const SAVEKEY = 'cafe-demo-v15';
 function stateSnap() {
   return { v: 1, menu: MENU.map(m => ({ id: m.id, n: m.n, bp: m.bp, g: m.g, hidden: !!m.hidden, draft: !!m.draft, img: m.img || '', desc: m.desc || '', tag: m.tag || '', cost: m.cost ?? null })),
-    groups: GROUPS.map(g => ({ id: g.id, name: g.name })), og: S.og, attach: S.attach, promos: S.promos, pm: S.pm, stores: S.stores, brand: S.brand, bank: S.bank, bprice: S.bprice, bhide: S.bhide, outBy: S.outBy,
+    groups: GROUPS.map(g => ({ id: g.id, name: g.name })), og: S.og, attach: S.attach, promos: S.promos, pm: S.pm, stores: S.stores, brand: S.brand, bank: S.bank, qrimg: S.qrimg, bprice: S.bprice, bhide: S.bhide, outBy: S.outBy,
     areasBy: { ...S.areasBy, [S.cur]: areaSnap() }, src: S.src, surch: S.surch, exp: S.exp, pjobs: S.pjobs, audit: S.audit.slice(-500), favRep: S.favRep, recon: S.recon, reconBank: S.reconBank, outLog: (S.outLog || []).slice(-400), acc: DEMO_ACC, done: S.done || {},
     n: { nmN: S.nmN, ogN: S.ogN, prN: S.prN, srcN: S.srcN, expN: S.expN, pjN: S.pjN, gN: S.gN, pmN: S.pmN } };
 }
@@ -2067,7 +2077,7 @@ function loadState() {
     GROUPS.splice(0, GROUPS.length, ...sv.groups); for (const k in GNAME) delete GNAME[k]; GROUPS.forEach(g => { GNAME[g.id] = g.name; });
     MENU.splice(0, MENU.length); for (const k in BYID) delete BYID[k];
     for (const x of sv.menu) { const m = defItem({ id: x.id, n: x.n, p: x.bp, g: x.g }); ['hidden', 'draft', 'img', 'desc', 'tag'].forEach(k => { if (x[k]) m[k] = x[k]; }); if (x.cost != null) m.cost = x.cost; MENU.push(m); BYID[m.id] = m; if (!BYNAME[m.n]) BYNAME[m.n] = m; }
-    Object.assign(S, { og: sv.og, attach: sv.attach, promos: sv.promos, pm: sv.pm, stores: sv.stores, brand: { ...S.brand, ...sv.brand }, bank: { ...S.bank, ...sv.bank }, bprice: sv.bprice || {}, bhide: sv.bhide || {}, outBy: sv.outBy || {}, src: sv.src || S.src, surch: { ...S.surch, ...sv.surch }, exp: sv.exp || [], pjobs: sv.pjobs || [], audit: sv.audit || [], favRep: sv.favRep || S.favRep, recon: sv.recon || {}, reconBank: sv.reconBank || {}, outLog: sv.outLog || S.outLog, done: sv.done || {} }, sv.n || {});
+    Object.assign(S, { og: sv.og, attach: sv.attach, promos: sv.promos, pm: sv.pm, stores: sv.stores, brand: { ...S.brand, ...sv.brand }, bank: { ...S.bank, ...sv.bank }, qrimg: sv.qrimg || S.qrimg, bprice: sv.bprice || {}, bhide: sv.bhide || {}, outBy: sv.outBy || {}, src: sv.src || S.src, surch: { ...S.surch, ...sv.surch }, exp: sv.exp || [], pjobs: sv.pjobs || [], audit: sv.audit || [], favRep: sv.favRep || S.favRep, recon: sv.recon || {}, reconBank: sv.reconBank || {}, outLog: sv.outLog || S.outLog, done: sv.done || {} }, sv.n || {});
     for (const [k, a] of Object.entries(sv.acc || {})) DEMO_ACC[k] = a;
     S.areasBy = sv.areasBy || {}; if (S.areasBy.HA) { areaLoad(S.areasBy.HA); delete S.areasBy.HA; }
     for (const sn of Object.values(S.areasBy)) sn.tables.forEach(t => { const a = sn.areas.find(x => x.id === t.area); TB[t.id] = Object.assign(TB[t.id] || {}, { id: t.id, name: t.name, area: t.area, label: `${t.name} · ${a ? a.name : ''}` }); });
@@ -2818,7 +2828,7 @@ function ctPanel(inline) {
   const promoRows = pay.promos.map(p => `<div class="cpromo"><span>KM: ${esc(p.name)}</span><span class="price">−${vnd(p.amt)}đ</span></div>`).join('');
   const unpaidBox = C.unpaid ? `<h4>Đóng hoá đơn không thu tiền · chọn lý do</h4><div class="reasons">${UNPAID.map(x => `<button data-a="ct-unpaid-do" data-r="${x}">${x}</button>`).join('')}<button class="cancel" data-a="ct-unpaid">Thôi</button></div>` : '';
   const chips = own && pay.total && !C.bankQR ? `<div class="pchips">${S.cfg.discOn ? `<span>Giảm</span>${[0, ...S.cfg.discs].map(v => `<button data-a="ct-pct" data-v="${v}" aria-pressed="${C.pct === v}">${v ? v + '%' : '0'}</button>`).join('')}<span class="gap"></span>` : ''}<span>Khách đưa</span>${cashOpts(pay.total).map(v => `<button data-a="ct-given" data-v="${v}" aria-pressed="${pay.given === v}">${v === pay.total ? 'Vừa đủ' : vnd(v / 1000) + 'k'}</button>`).join('')}</div>${pay.given > pay.total ? `<div class="change"><span>Tiền thừa trả khách</span><span class="price">${vnd(pay.given - pay.total)}đ</span></div>` : ''}` : '';
-  const qr = C.bankQR && pay.total ? `<div class="qr">${(REAL ? payQR(pay.total, tid) : qrSvg(pay.total + tid.charCodeAt(0)))}<p><b class="price">${vnd(pay.total)}đ</b><br>Khách quét mã để chuyển khoản. ${bankLine()} Thấy tiền về thì bấm Đã nhận tiền.</p></div>` : '';
+  const qr = C.bankQR && pay.total ? `<div class="qr">${bankQRBox(pay.total, tid)}<p><b class="price">${vnd(pay.total)}đ</b><br>${bankQRText(pay.total)}Thấy tiền về thì bấm Đã nhận tiền.</p></div>` : '';
   const ppay = !pay.total ? `<button class="btn pri" data-a="ct-pay" data-m="cash" ${dis}>Đóng bàn (không in hoá đơn)</button>`
     : C.bankQR ? `<div class="ppay"><button class="btn pri" data-a="ct-pay" data-m="bank" ${dis}>${I.print} Đã nhận tiền<small>in hoá đơn</small></button><button class="btn ghost" data-a="ct-bank">Quay lại</button></div>`
     : `<div class="ppay"><button class="btn pri" data-a="ct-pay" data-m="cash" ${dis}>${I.print} Tiền mặt<small class="price">${vnd(pay.total)}đ</small></button><button class="btn sec" data-a="ct-bank" ${dis}>Chuyển khoản<small>hiện mã QR</small></button></div>${xmHtml(pay, dis)}`;
@@ -3433,7 +3443,7 @@ function sxBill() {
   const unpaidBox = C.unpaid ? `<h4 class="sx-rh">Đóng hoá đơn không thu tiền · chọn lý do</h4><div class="reasons">${UNPAID.map(x => `<button data-a="ct-unpaid-do" data-r="${x}">${x}</button>`).join('')}<button class="cancel" data-a="ct-unpaid">Thôi</button></div>` : '';
   const dOpen = C.discOpen || C.pct;
   const discRow = own && pay.total && S.cfg.discOn && !C.bankQR ? `<div class="sx-row2"><button class="sx-rowb" data-a="sx-disc" aria-expanded="${!!dOpen}"><span>Chiết khấu thanh toán${C.pct ? ` · ${C.pct}%` : ''}</span>${PI.plusc}</button>${dOpen ? `<div class="pchips">${[0, ...S.cfg.discs].map(v => `<button data-a="ct-pct" data-v="${v}" aria-pressed="${C.pct === v}">${v ? v + '%' : 'Không giảm'}</button>`).join('')}</div>` : ''}</div>` : '';
-  const qr = C.bankQR && pay.total ? `<div class="qr">${(REAL ? payQR(pay.total, tid) : qrSvg(pay.total + tid.charCodeAt(0)))}<p><b class="price">${vnd(pay.total)}đ</b><br>Khách quét mã để chuyển khoản. ${bankLine()} Thấy tiền về thì bấm Đã nhận tiền.</p></div>` : '';
+  const qr = C.bankQR && pay.total ? `<div class="qr">${bankQRBox(pay.total, tid)}<p><b class="price">${vnd(pay.total)}đ</b><br>${bankQRText(pay.total)}Thấy tiền về thì bấm Đã nhận tiền.</p></div>` : '';
   const given = own && pay.total && !C.bankQR ? `<div class="sx-given"><span>Khách đưa</span>${cashOpts(pay.total).map(v => `<button data-a="ct-given" data-v="${v}" aria-pressed="${pay.given === v}">${v === pay.total ? 'Vừa đủ' : vnd(v / 1000) + 'k'}</button>`).join('')}</div>${pay.given > pay.total ? `<div class="change"><span>Tiền thừa trả khách</span><span class="price">${vnd(pay.given - pay.total)}đ</span></div>` : ''}` : '';
   const xm = S.pm.filter(m => m.on && m.id !== 'cash' && m.id !== 'bank');
   const foot = !pay.total ? `<button class="sx-pay" data-a="ct-pay" data-m="cash" ${dis}><span>Đóng bàn<small>không có món tính tiền · không in hoá đơn</small></span></button>`
@@ -3521,7 +3531,8 @@ function pvHtml() {
     mid = `<div class="pv-io"><div class="pv-in ${C.gin == null ? 'auto' : ''}"><span>Khách đưa</span><b>${vnd(g)} đ</b>${C.gin == null ? '<small>đang để vừa đủ · gõ số để đổi</small>' : ''}</div><div class="pv-ch ${ch < 0 ? 'bad' : ''}" aria-live="polite"><span>${ch < 0 ? 'Khách còn thiếu' : 'Tiền thừa trả khách'}</span><b>${vnd(Math.abs(ch))} đ</b></div></div>
       <div class="pv-qk">${quick.map(v => `<button data-a="pv-q" data-v="${v}" aria-pressed="${g === v}">${v === tot ? 'Vừa đủ' : vnd(v / 1000) + 'k'}</button>`).join('')}</div>
       <div class="pv-kp">${K.map(([v, lab = v, cl = '']) => `<button class="${cl}" data-a="pv-k" data-v="${v}" aria-label="${v === 'bk' ? 'Xoá một số' : v === 'clr' ? 'Xoá hết' : v}">${lab}</button>`).join('')}</div>`;
-  } else if (m === 'bank') mid = `<div class="qr pv-qr">${(REAL ? payQR(tot, c.tid) : qrSvg(tot + c.tid.charCodeAt(0)))}<p><b class="price">${vnd(tot)}đ</b><br>Khách quét mã để chuyển khoản. ${bankLine()} Thấy tiền về trong app ngân hàng thì bấm Đã nhận tiền.</p></div>`;
+  } else if (m === 'bank') mid = `<div class="qr pv-qr">${bankQRBox(tot, c.tid)}<p><b class="price">${vnd(tot)}đ</b><br>${bankQRText(tot)}Thấy tiền về trong app ngân hàng thì bấm Đã nhận tiền.</p></div>`;
+  else if (m === 'momo' && S.qrimg.momo) mid = `<div class="qr pv-qr"><img class="qrimg" src="${S.qrimg.momo}" alt="Mã QR MoMo của quán"><p><b class="price">${vnd(tot)}đ</b><br>Khách quét mã MoMo, <b>nhập đúng ${vnd(tot)}đ</b> rồi chuyển. Thấy tiền về trong app MoMo thì bấm Xác nhận.</p></div>`;
   else mid = `<div class="pv-note">${PI.card}<p>Thu <b>${vnd(tot)}đ</b> bằng <b>${esc(pmName(m))}</b>. Làm xong trên máy quẹt thẻ hoặc app ví thì bấm Xác nhận.</p></div>`;
   const ok = !lk && (m !== 'cash' || ch >= 0);
   return `<div class="pv">${left}<section class="pv-r"><div class="pv-due"><span>Khách phải trả</span><b>${vnd(tot)} đ</b></div>${lk ? `<div class="lockbar"><b>${I.lock} ${esc(lockWho(lk))} đang mở ${c.bid ? 'hoá đơn' : 'bàn'} này trên điện thoại</b><span>Quay lại hoá đơn để Lấy quyền rồi mới thu tiền.</span></div>` : ''}${mid}
@@ -4206,7 +4217,7 @@ function fbSteps() {
   const st = curStore();
   return [
     ['info', 'Tên quán, địa chỉ, SĐT, wifi in trên hoá đơn', !!(S.done.info || (st.phone && st.wifi)), 'store', 'info'],
-    ['bank', 'Tài khoản ngân hàng cho mã VietQR', !!S.bank.no, 'store', 'pay'],
+    ['bank', 'Tài khoản ngân hàng cho mã VietQR', !!(S.bank.no || S.qrimg.bank), 'store', 'pay'],
     ['areas', 'Chia khu vực, số bàn theo quán thật', !!S.done.areas, 'store', 'areas'],
     ['menu', 'Thực đơn: nhóm món, món, giá', !!S.done.menu, 'menu', 'items'],
     ['opt', 'Tuỳ chọn món (mức đá, đường, topping)', !!S.done.opt, 'menu', 'groups'],
@@ -4322,7 +4333,7 @@ function fbStore(s) {
     const w = fbBills(dayStart() - 6 * DAY, dayStart() + DAY);
     return fbHd('Thanh toán, VietQR', '', '<span class="fb-note">Bật, tắt là màn thu tiền ở máy quầy đổi ngay</span>') +
       `<section class="fb-card fb-pad"><h3>Tài khoản nhận chuyển khoản (VietQR)</h3><div class="fb-form"><label class="fb-f"><span>Ngân hàng</span><select class="fb-in" data-set="bank-f" data-k="bank"><option value="">Chọn ngân hàng…</option>${BANKS.map(b => `<option ${S.bank.bank === b ? 'selected' : ''}>${b}</option>`).join('')}</select></label><label class="fb-f"><span>Số tài khoản</span><input class="fb-in" inputmode="numeric" data-set="bank-f" data-k="no" value="${esc(S.bank.no)}" placeholder="Số tài khoản"></label><label class="fb-f"><span>Tên chủ tài khoản</span><input class="fb-in" data-set="bank-f" data-k="holder" value="${esc(S.bank.holder)}" placeholder="VIẾT HOA KHÔNG DẤU"></label><label class="fb-f"><span>Số MoMo của quán</span><input class="fb-in" inputmode="numeric" data-set="bank-f" data-k="momo" value="${esc(S.bank.momo)}" placeholder="Để trống nếu chưa dùng"></label></div>
-      <p class="fb-qrp ${S.bank.no ? 'ok' : ''}">${S.bank.no ? `Màn thu tiền và hoá đơn sẽ ghi: ${bankLine()}` : 'Chưa có tài khoản: màn chuyển khoản ở máy quầy đang nhắc nhập tài khoản.'}</p></section>` +
+      <p class="fb-qrp ${S.bank.no || S.qrimg.bank ? 'ok' : ''}">${S.bank.no ? `Màn thu tiền và hoá đơn sẽ ghi: ${bankLine()}` : S.qrimg.bank ? 'Chưa nhập số tài khoản: máy quầy dùng ảnh mã QR tải lên bên dưới (khách tự nhập số tiền).' : 'Chưa có tài khoản: màn chuyển khoản ở máy quầy đang nhắc nhập tài khoản.'}</p></section>` + fbQrImgCard() +
       fbTable(['#', 'Phương thức', 'Mô tả', '7 ngày qua', ''], S.pm.map((p, i) => { const ws = w.filter(b => b.method === p.id); return `<tr><td>${i + 1}</td><td>${p.fixed ? `<b>${esc(p.n)}</b>` : `<input class="fb-cell" data-set="pm-f" data-id="${p.id}" data-k="n" value="${esc(p.n)}" aria-label="Tên phương thức">`}</td><td>${p.fixed ? esc(p.d || '') : `<input class="fb-cell" data-set="pm-f" data-id="${p.id}" data-k="d" value="${esc(p.d || '')}" aria-label="Mô tả">`}${p.id === 'momo' && p.on && !S.bank.momo ? '<br><small class="bad">Chưa nhập số MoMo ở trên</small>' : ''}</td><td>${ws.length} hoá đơn · ${fbVnd(fbSum(ws))}</td><td class="r">${p.fixed ? fbPill('Luôn bật') : fbSw('fb-pm', p.on, 'Bật ' + p.n, `data-id="${p.id}"`) + (p.id.startsWith('pm') ? ` <button class="fb-mini" data-a="pm-del2" data-id="${p.id}">Xoá</button>` : '')}</td></tr>`; })) +
       `<p class="fb-right2"><button class="fb-btn ghost" data-a="pm-add2">${I.plus} Thêm phương thức (ví dụ ZaloPay, voucher)</button></p>`;
   }
@@ -6149,7 +6160,7 @@ function cfgParts() {
     menu: MENU.map(m => ({ id: m.id, n: m.n, bp: m.bp, g: m.g, hidden: !!m.hidden, draft: !!m.draft, desc: m.desc || '', tag: m.tag || '' })),
     cost: Object.fromEntries(MENU.filter(m => m.cost != null).map(m => [m.id, m.cost])),
     groups: GROUPS.map(g => ({ id: g.id, name: g.name })), og: S.og, attach: S.attach, promos: S.promos, pm: S.pm, stores: S.stores, brand: S.brand, bank: S.bank,
-    bprice: S.bprice, bhide: S.bhide, src: S.src, surch: S.surch, exp: S.exp, pjobs: S.pjobs, favRep: S.favRep, recon: S.recon, reconBank: S.reconBank, done: S.done || {}, ncfg: S.ncfg,
+    qrimg: S.qrimg, bprice: S.bprice, bhide: S.bhide, src: S.src, surch: S.surch, exp: S.exp, pjobs: S.pjobs, favRep: S.favRep, recon: S.recon, reconBank: S.reconBank, done: S.done || {}, ncfg: S.ncfg,
     n: { nmN: S.nmN, ogN: S.ogN, prN: S.prN, srcN: S.srcN, expN: S.expN, pjN: S.pjN, gN: S.gN, pmN: S.pmN },
     ...Object.fromEntries(MENU.filter(m => m.img).map(m => ['img:' + m.id, { img: m.img }])),
   };
@@ -6435,6 +6446,7 @@ function syRealtime() {
   if (SY.rt) SY.sb.removeChannel(SY.rt);
   SY.rt = SY.sb.channel('ban-hang-' + DEVTAG).on('postgres_changes', { event: '*', schema: 'public', table: 'ord_rows' }, p => {
     if (!p.new || !p.new.kind) return;
+    if (p.new.data == null) { syPull(); return; }
     syRowsIn([normRow(p.new)]);
   }).subscribe(st => { const was = SY.sub; SY.sub = st; if (st === 'SUBSCRIBED' && was !== 'SUBSCRIBED') syPull(); syStatus(); });
 }
@@ -6656,6 +6668,64 @@ async function syBoot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && SY.ready) { syPull(); syKick(50); } });
   setInterval(() => { if (SY.ready) { syPull(); syKick(); } }, 60000);
   setInterval(() => { if (SY.ready && !SY.busy) { const n = syCollect().length; if (n) syKick(10); } }, 2000);
+}
+
+/* ---------- p26: ảnh mã QR của quán (chuyển khoản, MoMo) tải lên ở web chủ ---------- */
+S.qrimg = S.qrimg || { bank: '', momo: '' };
+const QRIMG_N = { bank: 'Mã QR chuyển khoản', momo: 'Mã QR MoMo' };
+const bankAuto = () => !!(BANK_BIN[S.bank.bank] && S.bank.no);
+/* máy quầy hiện ảnh tải lên khi chủ chọn "Ảnh đã tải lên", hoặc khi chưa nhập đủ ngân hàng + số tài khoản */
+const useBankImg = () => !!S.qrimg.bank && (S.bank.qrUse === 'img' || !bankAuto());
+function bankQRBox(amount, tid) {
+  if (useBankImg()) return `<img class="qrimg" src="${S.qrimg.bank}" alt="Mã QR chuyển khoản của quán">`;
+  return REAL ? payQR(amount, tid) : qrSvg(amount + String(tid).charCodeAt(0));
+}
+const bankQRText = amount => useBankImg() ? `Khách quét mã, <b>nhập đúng ${vnd(amount)}đ</b> rồi chuyển. ${S.bank.no ? bankLine() + ' ' : ''}` : `Khách quét mã để chuyển khoản. ${bankLine()} `;
+/* thu nhỏ ảnh trước khi lưu: cạnh dài 480 px, PNG giữ nét mã; ảnh chụp nặng thì đổi sang JPEG */
+function qrShrink(file) {
+  return new Promise((res, rej) => {
+    if (!/^image\//.test(file.type)) { rej(new Error('Chỉ nhận file ảnh (PNG, JPG)')); return; }
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error('Không đọc được file ảnh'));
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = () => rej(new Error('File này không phải ảnh hợp lệ'));
+      im.onload = () => {
+        const k = Math.min(1, 480 / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingEnabled = k < 1; g.drawImage(im, 0, 0, w, h);
+        let url = c.toDataURL('image/png');
+        if (url.length > 260000) url = c.toDataURL('image/jpeg', 0.9);
+        res(url);
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+document.addEventListener('change', async e => {
+  const inp = e.target, k = inp?.dataset?.qrimg; if (!k || !inp.files?.[0]) return;
+  e.stopImmediatePropagation();
+  try {
+    S.qrimg = { ...S.qrimg, [k]: await qrShrink(inp.files[0]) };
+    if (k === 'bank' && !bankAuto()) S.bank = { ...S.bank, qrUse: 'img' };
+    audit(`Tải ${QRIMG_N[k]} của quán`);
+    toast(`Đã lưu ${QRIMG_N[k]}. Máy quầy hiện mã này khi khách chọn ${k === 'bank' ? 'chuyển khoản' : 'MoMo'}.`);
+  } catch (err) { toast(err.message); }
+  inp.value = ''; render();
+}, true);
+Object.assign(A, {
+  'qr-img-x': d => { S.qrimg = { ...S.qrimg, [d.k]: '' }; if (d.k === 'bank' && S.bank.qrUse === 'img') S.bank = { ...S.bank, qrUse: 'auto' }; audit(`Xoá ${QRIMG_N[d.k]}`); toast(`Đã xoá ${QRIMG_N[d.k]}`); },
+  'qr-use': d => { S.bank = { ...S.bank, qrUse: d.v }; toast(d.v === 'img' ? 'Máy quầy hiện ảnh QR đã tải lên' : 'Máy quầy hiện mã tự tạo, điền sẵn số tiền'); },
+});
+function fbQrImgCard() {
+  const slot = k => `<div class="fb-qrslot"><b>${QRIMG_N[k]}</b>${S.qrimg[k] ? `<img src="${S.qrimg[k]}" alt="${QRIMG_N[k]} đã tải lên">` : `<div class="fb-qrnone">Chưa có ảnh</div>`}
+    <div class="fb-qrbtn"><label class="fb-btn ghost">${S.qrimg[k] ? 'Đổi ảnh' : 'Chọn ảnh'}<input type="file" accept="image/*" data-qrimg="${k}" hidden></label>${S.qrimg[k] ? `<button class="fb-mini" data-a="qr-img-x" data-k="${k}">Xoá</button>` : ''}</div></div>`;
+  const both = S.qrimg.bank && bankAuto();
+  return `<section class="fb-card fb-pad"><h3>Ảnh mã QR của quán (tuỳ chọn)</h3>
+    <p class="fb-hint">Tải ảnh mã QR lấy từ app ngân hàng hoặc MoMo (chụp màn hình cũng được). Máy quầy hiện ảnh này khi khách trả bằng chuyển khoản hoặc MoMo; khách quét rồi tự nhập số tiền.</p>
+    <div class="fb-qrslots">${slot('bank')}${slot('momo')}</div>
+    ${both ? `<div class="fb-qruse"><span>Khi khách chuyển khoản, máy quầy hiện</span><div class="fb-seg"><button data-a="qr-use" data-v="auto" aria-pressed="${S.bank.qrUse !== 'img'}">Mã tự tạo, điền sẵn số tiền</button><button data-a="qr-use" data-v="img" aria-pressed="${S.bank.qrUse === 'img'}">Ảnh đã tải lên</button></div></div>` : ''}</section>`;
 }
 
 if (REAL) { SYON = true; syBoot(); } else { loadState(); render(); }
