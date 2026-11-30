@@ -1695,6 +1695,10 @@ body.phmode .phone{height:100vh;height:100dvh;min-height:0;max-width:none;margin
 .fb-qruse .fb-seg{display:flex;gap:6px}.fb-qruse .fb-seg button{padding:7px 12px;border-radius:999px;border:1px solid var(--line,#e3d3c5);background:transparent;font:inherit;cursor:pointer}
 .fb-qruse .fb-seg button[aria-pressed="true"]{background:var(--rose,#b8336a);border-color:var(--rose,#b8336a);color:#fff}
 .tabs .acct{position:sticky;right:0;flex:none;margin-left:auto;width:42px;height:42px;border-radius:50%;border:0;background:var(--rose,#b93567);color:#fff;font:700 14px/1 inherit;box-shadow:-12px 0 10px 2px var(--surface2,#fdf3ee),16px 0 0 8px var(--surface2,#fdf3ee);cursor:pointer}
+.pv-oks{margin-top:auto;flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:10px}
+.pv-oks .sx-pay{margin:0}
+.sx-pay.sec{background:transparent;color:var(--rose);box-shadow:inset 0 0 0 2px var(--rose)}
+.sx-pay.sec:disabled{box-shadow:none}
 </style>
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script src="supabase.js"></script><script src="cauhinh.js"></script>
 </head>
@@ -2230,12 +2234,12 @@ function renderReceipt(blocks) {
     const size = b.size || 26, lh = Math.round(size * 1.35), base = Math.round(lh * 0.76), f = font(size, b.bold), ind = b.indent || 0;
     ctx.font = f;
     if (b.type === 'row') {
-      const rw = ctx.measureText(b.right).width, ls = wrap(ctx, b.left, W - 2 * pad - ind - rw - 16);
+      const rw = Math.max(ctx.measureText(b.right).width, b.rcol || 0), ls = wrap(ctx, b.left, W - 2 * pad - ind - rw - 16);
       ls.forEach((ln, i) => ops.push({ t: 'text', s: ln, x: pad + ind, y: y + lh * i + base, f, a: 'left' }));
-      ops.push({ t: 'text', s: b.right, x: W - pad, y: y + base, f, a: 'right' });
+      ops.push(b.rcol ? { t: 'text', s: b.right, x: W - pad - rw / 2, y: y + base, f, a: 'center' } : { t: 'text', s: b.right, x: W - pad, y: y + base, f, a: 'right' });
       y += lh * ls.length; continue;
     }
-    for (const ln of wrap(ctx, b.text, W - 2 * pad - ind)) {
+    for (const ln of wrap(ctx, b.text, W - 2 * pad - ind - (b.rpad ? b.rpad + 16 : 0))) {
       ops.push({ t: 'text', s: ln, x: b.align === 'center' ? W / 2 : pad + ind, y: y + base, f, a: b.align || 'left' });
       y += lh;
     }
@@ -2270,10 +2274,13 @@ function phieuBlocks0(tid, r, o) {
   if (isMV(tid)) b.push({ text: '*** MANG VỀ ***', size: 40, bold: true, align: 'center' });
   b.push({ text: TB[tid].label + (r.no > 1 && !r.remake ? ' · Gọi thêm lần ' + r.no : ''), size: 40, bold: true, align: 'center' },
     { text: `${hm(r.at)} · ${r.by} · ${o.hd}${o.name ? ' · ' + o.name : ''}`, size: 24, align: 'center' }, { type: 'line' });
-  for (const l of r.lines) b.push(...lineBlocks(l), { type: 'gap', h: 6 });
-  if (r.remake) b.push({ type: 'line', dash: true }, { text: 'Lý do làm lại: ' + r.remake, size: 28, bold: true }, { text: 'Không tính tiền khách', size: 24 });
   const tn = o.tnote || r.note;
-  if (tn) b.push({ type: 'line', dash: true }, { text: 'Ghi chú bàn: ' + tn, size: 28, bold: true });
+  if (tn) b.push({ text: 'GHI CHÚ CẢ BÀN: ' + tn, size: 30, bold: true }, { type: 'line' });
+  b.push({ type: 'row', left: 'TÊN MÓN', right: 'SL', size: 24, bold: true, rcol: 64 }, { type: 'line', dash: true });
+  r.lines.forEach((l, i) => b.push(...(i ? [{ type: 'gap', h: 4 }, { type: 'line', dash: true }] : []), { type: 'row', left: l.n, right: String(l.qty), size: 32, bold: true, rcol: 64 },
+    ...kitSel(l).map(x => ({ text: (x.p ? '+ ' : '• ') + x.n, size: 28, indent: 24, rpad: 64 })), ...(l.note ? [{ text: 'Ghi chú: ' + l.note, size: 27, bold: true, indent: 24, rpad: 64 }] : [])));
+  b.push({ type: 'line' });
+  if (r.remake) b.push({ text: 'Lý do làm lại: ' + r.remake, size: 28, bold: true }, { text: 'Không tính tiền khách', size: 24 });
   return b;
 }
 function swapBlocks(o, old, r) {
@@ -3493,7 +3500,7 @@ function sxCartTable() {
   const moveBox = o && C.move ? `<h4 class="sx-rh">Chọn bàn trống để chuyển, hoặc bàn tô màu (đang có khách) để gộp. Máy in sẽ in phiếu chuyển bàn / gộp đơn.</h4><div class="moves">${actAreas().map(a => `<h5>${esc(a.name)}</h5><div>${TABLES.filter(x => x.area === a.id && x.id !== c.tid).map(x => { const n = billsOf(x.id).length; return `<button class="${n ? 'occ' : ''}" data-a="ct-move-to" data-id="${x.id}" aria-label="${n ? 'Gộp vào' : 'Chuyển sang'} ${x.name}">${x.name}</button>`; }).join('')}</div>`).join('')}</div>` : '';
   const tot = `<div class="sx-tot">${o ? `<div><span>Đã gọi · ${oCount(o)} món</span><span class="price">${vnd(bTot)}đ</span></div>` : ''}${nCnt ? `<div><span>Món mới · ${nCnt} món</span><span class="price">${vnd(nTot)}đ</span></div>` : ''}${o && pay.pr ? `<div class="cpromo"><span>Khuyến mãi tự trừ</span><span class="price">−${vnd(pay.pr)}đ</span></div>` : ''}<div class="big"><span>Tổng hoá đơn</span><span class="price">${vnd(bTot + nTot - (o ? pay.pr : 0))}đ</span></div></div>`;
   let foot;
-  if (c.lines.length) { const vt = payInfo(pvOrder()).total; foot = `<button class="sx-pay" data-a="pv-open" ${dis}><span>Thanh toán luôn<small>in phiếu pha chế + hoá đơn</small></span><b>${vnd(vt)} đ</b></button><div class="sx-pay2"><button class="btn ghost" data-a="co-send" ${dis}>${I.print} Chỉ gửi pha chế, thu tiền sau</button></div>`; }
+  if (c.lines.length) { const vt = payInfo(pvOrder()).total; foot = `<button class="sx-pay" data-a="pv-open" ${dis}><span>Thanh toán luôn<small>gửi pha chế rồi thu tiền</small></span><b>${vnd(vt)} đ</b></button><div class="sx-pay2"><button class="btn ghost" data-a="co-send" ${dis}>${I.print} Chỉ gửi pha chế, thu tiền sau</button></div>`; }
   else if (o && bTot) foot = `<button class="sx-pay" data-a="pv-open" ${dis}><span>Thanh toán<small>chọn cách trả, tính tiền thừa</small></span><b>${vnd(pay.total)} đ</b></button>`;
   else if (o) foot = `<button class="sx-pay" data-a="ct-pay" data-m="cash" ${dis}><span>Đóng bàn<small>không có món tính tiền</small></span></button>`;
   else foot = `<button class="sx-pay" disabled><span>Chạm món ở giữa để order<small>${mv ? 'đơn mang về mới' : 'bàn đang trống'}</small></span></button>`;
@@ -3525,12 +3532,12 @@ function pvHtml() {
     mid = `<div class="pv-io"><div class="pv-in ${C.gin == null ? 'auto' : ''}"><span>Khách đưa</span><b>${vnd(g)} đ</b>${C.gin == null ? '<small>đang để vừa đủ · gõ số để đổi</small>' : ''}</div><div class="pv-ch ${ch < 0 ? 'bad' : ''}" aria-live="polite"><span>${ch < 0 ? 'Khách còn thiếu' : 'Tiền thừa trả khách'}</span><b>${vnd(Math.abs(ch))} đ</b></div></div>
       <div class="pv-qk">${quick.map(v => `<button data-a="pv-q" data-v="${v}" aria-pressed="${g === v}">${v === tot ? 'Vừa đủ' : vnd(v / 1000) + 'k'}</button>`).join('')}</div>
       <div class="pv-kp">${K.map(([v, lab = v, cl = '']) => `<button class="${cl}" data-a="pv-k" data-v="${v}" aria-label="${v === 'bk' ? 'Xoá một số' : v === 'clr' ? 'Xoá hết' : v}">${lab}</button>`).join('')}</div>`;
-  } else if (m === 'bank') mid = `<div class="qr pv-qr">${bankQRBox(tot, c.tid)}<p><b class="price">${vnd(tot)}đ</b><br>${bankQRText(tot)}Thấy tiền về trong app ngân hàng thì bấm Đã nhận tiền.</p></div>`;
+  } else if (m === 'bank') mid = `<div class="qr pv-qr">${bankQRBox(tot, c.tid)}<p><b class="price">${vnd(tot)}đ</b><br>${bankQRText(tot)}Thấy tiền về trong app ngân hàng thì bấm Xác nhận.</p></div>`;
   else if (m === 'momo' && S.qrimg.momo) mid = `<div class="qr pv-qr"><img class="qrimg" src="${S.qrimg.momo}" alt="Mã QR MoMo của quán"><p><b class="price">${vnd(tot)}đ</b><br>Khách quét mã MoMo, <b>nhập đúng ${vnd(tot)}đ</b> rồi chuyển. Thấy tiền về trong app MoMo thì bấm Xác nhận.</p></div>`;
   else mid = `<div class="pv-note">${PI.card}<p>Thu <b>${vnd(tot)}đ</b> bằng <b>${esc(pmName(m))}</b>. Làm xong trên máy quẹt thẻ hoặc app ví thì bấm Xác nhận.</p></div>`;
   const ok = !lk && (m !== 'cash' || ch >= 0);
   return `<div class="pv">${left}<section class="pv-r"><div class="pv-due"><span>Khách phải trả</span><b>${vnd(tot)} đ</b></div>${lk ? `<div class="lockbar"><b>${I.lock} ${esc(lockWho(lk))} đang mở ${c.bid ? 'hoá đơn' : 'bàn'} này trên điện thoại</b><span>Quay lại hoá đơn để Lấy quyền rồi mới thu tiền.</span></div>` : ''}${mid}
-    <button class="sx-pay" data-a="pv-ok" ${ok ? '' : 'disabled'}><span>${m === 'bank' ? 'Đã nhận tiền' : ok ? 'Xác nhận thanh toán' : lk ? 'Đang bị khoá' : 'Khách đưa chưa đủ'}<small>${esc(pmName(m))} · ${nNew ? 'in phiếu pha chế + hoá đơn' : 'in hoá đơn'}</small></span><b>${vnd(tot)} đ</b></button></section></div>`;
+    <div class="pv-oks"><button class="sx-pay sec" data-a="pv-ok" data-np="1" ${ok ? '' : 'disabled'}><span>Xác nhận<small>không in hoá đơn</small></span></button><button class="sx-pay" data-a="pv-ok" ${ok ? '' : 'disabled'}><span>${I.print} Xác nhận và in hoá đơn<small>${esc(pmName(m))}</small></span><b>${vnd(tot)} đ</b></button></div></section></div>`;
 }
 /* hộp chuyển / gộp bàn: bàn hiện tại → bàn mới, lọc theo khu, chọn rồi Lưu */
 const TBLSVG = '<svg viewBox="0 0 120 92" aria-hidden="true"><g class="ch"><rect x="30" y="2" width="22" height="12" rx="6"/><rect x="68" y="2" width="22" height="12" rx="6"/><rect x="30" y="78" width="22" height="12" rx="6"/><rect x="68" y="78" width="22" height="12" rx="6"/><rect x="2" y="24" width="12" height="18" rx="6"/><rect x="2" y="50" width="12" height="18" rx="6"/><rect x="106" y="24" width="12" height="18" rx="6"/><rect x="106" y="50" width="12" height="18" rx="6"/></g><rect class="tp" x="11" y="9" width="98" height="74" rx="10"/></svg>';
@@ -5620,9 +5627,9 @@ const A = {
     const bid = C.panel, o = S.orders[bid], tid = o.tid, pay = payInfo(o);
     if (!ctOwn(bid)) return;
     if (pay.total) {
-      print('bill', tid, billBlocks(tid, o, pay, false));
+      if (!d?.np) print('bill', tid, billBlocks(tid, o, pay, false));
       S.bills.push({ hd: o.hd, tid, area: TB[tid].area, total: pay.total, method: pay.method, disc: pay.disc + pay.pr, dm: pay.disc, pct: pay.pct, at: Date.now(), st: S.cur, by: S.shift.by || cashier(), dmBy: pay.disc ? (S.shift.by || cashier()) : '', promos: pay.promos.map(p => ({ n: p.name, amt: p.amt })), sc: pay.sc, up: pay.up, src: srcOf(tid), t0: (o.rounds[0] || {}).at || o.at, rn: o.rounds.filter(r => !r.remake).length || 1, ob: (o.rounds[0] || {}).by || '', prep: o.rounds.flatMap(r => r.lines.filter(l => !l.void && l.served && l.served.at).map(l => ({ n: l.n, s: Math.round((l.served.at - r.at) / 1000) }))), items: billLines(o).filter(l => !l.free).map(l => ({ n: l.n, qty: l.qty, amt: (l.p + l.tops.reduce((a, t) => a + t.p, 0)) * l.qty })) });
-      toast(`Đã thanh toán ${TB[tid].label} · ${vnd(pay.total)}đ · in hoá đơn`);
+      toast(`Đã thanh toán ${TB[tid].label} · ${vnd(pay.total)}đ${d?.np ? '' : ' · in hoá đơn'}`);
       if (payNotifyOk(pay)) { const b = S.bills.at(-1), nItem = b.items.reduce((a, i) => a + i.qty, 0);
         notify('pay', `Đã thanh toán ${vnd(pay.total)}đ · ${TB[tid].label}`, `${pmName(pay.method)} · ${nItem} món · ${o.hd}${b.disc ? ' · giảm ' + vnd(b.disc) + 'đ' : ''} · ${S.shift.by || cashier()}`, { kind: 'pay', amt: pay.total }); }
     } else { toast('Đã đóng ' + TB[tid].label); const nv = o.rounds.reduce((a, r) => a + r.lines.filter(l => l.void).reduce((s, l) => s + l.qty, 0), 0);
@@ -5654,16 +5661,16 @@ const A = {
   'pv-m': d => { C.method = d.v; C.bankQR = d.v === 'bank'; },
   'pv-q': d => { C.gin = String(d.v); },
   'pv-k': d => { let v = C.gin == null ? '' : C.gin; if (d.v === 'bk') v = v.slice(0, -1); else if (d.v === 'clr') v = ''; else v = (v + d.v).replace(/^0+(?=\d)/, '').slice(0, 9); C.gin = v; },
-  'pv-ok': () => {
-    const c = C.ord; if (!c || !(c.bid || c.lines.length)) return;
+  'pv-ok': (d = {}) => {
+    const c = C.ord, np = !!d.np; if (!c || !(c.bid || c.lines.length)) return;
     const vo = pvOrder(), tot = payInfo(vo).total, m = S.pm.some(x => x.on && x.id === C.method) ? C.method : 'cash', lab = TB[c.tid].label, nNew = c.lines.reduce((a, l) => a + l.qty, 0);
     if (lockedByOther(c.bid || 'new:' + c.tid, CTD)) { toast('Bàn này đang mở trên điện thoại. Quay lại để Lấy quyền.'); return; }
     let g = tot;
     if (m === 'cash') { g = C.gin == null ? tot : +C.gin || 0; if (g < tot) { toast(`Khách đưa chưa đủ: còn thiếu ${vnd(tot - g)}đ`); return; } }
     if (nNew) A['co-send']({ keep: '1' });
     const o = S.orders[C.panel]; if (!o) return;
-    C.method = m; C.given = m === 'cash' ? g : null; C.bankQR = m === 'bank'; A['ct-pay']({ m }); C.payv = false; C.ord = null; C.gin = null;
-    toast(`${nNew ? 'Đã gửi ' + nNew + ' món cho pha chế và thanh toán' : 'Đã thanh toán'} ${lab} · ${vnd(tot)}đ · ${pmName(m)}${g > tot ? ' · trả lại khách ' + vnd(g - tot) + 'đ' : ''}`);
+    C.method = m; C.given = m === 'cash' ? g : null; C.bankQR = m === 'bank'; A['ct-pay']({ m, np }); C.payv = false; C.ord = null; C.gin = null;
+    toast(`${nNew ? 'Đã gửi ' + nNew + ' món cho pha chế và thanh toán' : 'Đã thanh toán'} ${lab} · ${vnd(tot)}đ · ${pmName(m)}${g > tot ? ' · trả lại khách ' + vnd(g - tot) + 'đ' : ''}${np ? ' · không in hoá đơn' : ' · đang in hoá đơn'}`);
   },
 
   'co-cat': d => { C.ord.cat = d.v; },
