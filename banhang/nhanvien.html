@@ -1694,6 +1694,7 @@ body.phmode .phone{height:100vh;height:100dvh;min-height:0;max-width:none;margin
 .fb-qruse{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
 .fb-qruse .fb-seg{display:flex;gap:6px}.fb-qruse .fb-seg button{padding:7px 12px;border-radius:999px;border:1px solid var(--line,#e3d3c5);background:transparent;font:inherit;cursor:pointer}
 .fb-qruse .fb-seg button[aria-pressed="true"]{background:var(--rose,#b8336a);border-color:var(--rose,#b8336a);color:#fff}
+.tabs .acct{position:sticky;right:0;flex:none;margin-left:auto;width:42px;height:42px;border-radius:50%;border:0;background:var(--rose,#b93567);color:#fff;font:700 14px/1 inherit;box-shadow:-12px 0 10px 2px var(--surface2,#fdf3ee),16px 0 0 8px var(--surface2,#fdf3ee);cursor:pointer}
 </style>
 <link rel="manifest" href="nhanvien.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script src="supabase.js"></script><script src="cauhinh.js"></script>
 </head>
@@ -2495,7 +2496,7 @@ function phList() {
     <div class="tgrid">${list.map(t => tcard(t, 'ph-table')).join('') || '<p class="muted" style="grid-column:1/-1">Không có bàn nào.</p>'}</div>`;
   }
   const notes = P.notes.map((n, i) => `<div class="notice" role="status"><span>${esc(n)}</span><button data-a="ph-note-x" data-i="${i}" aria-label="Đã xem">×</button></div>`).join('');
-  return ubar('đã liên kết ' + esc(LINK.phone.counter)) + notes + `<div class="tabs" data-keep="ptabs">${tabsHtml(P.tab, 'ph-tab')}</div>${body}`;
+  return offbarHtml() + notes + `<div class="tabs" data-keep="ptabs">${tabsHtml(P.tab, 'ph-tab')}${acctBtn()}</div>${body}`;
 }
 function phPick() {
   const bs = billsOf(P.table);
@@ -2596,6 +2597,7 @@ function sheet(label, title, sub, body, foot, close = 'ph-sheet-x') {
   return `<button class="ovl" data-a="${close}" aria-label="Đóng"></button><div class="sheet ${P.anim ? 'in' : ''}" role="dialog" aria-label="${esc(label)}"><div class="sh-head"><div><b>${title}</b>${sub ? `<span class="muted">${sub}</span>` : ''}</div><button class="ico" data-a="${close}" aria-label="Đóng">${I.close}</button></div><div class="sh-body" data-keep="vs">${body}</div>${foot ? `<div class="sh-foot">${foot}</div>` : ''}</div>`;
 }
 function phOverlay() {
+  if (P.acct && USERS.phone) return acctSheet();
   if (P.kicked) {
     const k = P.kicked;
     return sheet('Thu ngân đã ' + (k.how || 'lấy quyền'), 'Thu ngân đã ' + (k.how || 'lấy quyền') + ' hoá đơn', esc(TB[k.tid].label), `<p>${esc(k.by)} đã ${esc(k.how || 'lấy quyền')} <b>${esc(k.hd)}</b> ở máy quầy nên bạn được đưa về danh sách bàn.</p>${k.pc ? `<p><b>${k.pc} món bạn chưa gửi vẫn giữ trên máy.</b> Khi thu ngân đóng hoá đơn, vào lại bàn này để gửi.</p>` : ''}`, '<button class="btn pri" data-a="ph-sheet-x">Đã hiểu</button>');
@@ -5284,7 +5286,7 @@ const A = {
     }
     if (d.s === 'phone') { LINK.devices = LINK.devices.filter(x => x.phone !== USERS.phone.phone); unlinkPhone(); LINK.f = { code: '', err: '' }; freeLocks(PHD); }
     if (d.s === 'counter') { C.panel = null; C.view = null; C.ord = null; C.outp = C.shift = false; freeLocks(CTD); LINK.devices = []; if (LINK.phone) unlinkPhone('Máy quầy đã đăng xuất nên điện thoại cần liên kết lại'); }
-    USERS[d.s] = null; LF[d.s].err = '';
+    USERS[d.s] = null; LF[d.s].err = ''; if (d.s === 'phone') P.acct = false;
     if (REAL) { if (d.s === 'phone') syForgetLink(); syLogout(); }
   },
   'link-scan': () => doLink(true),
@@ -6017,7 +6019,7 @@ TB.MAY = { id: 'MAY', name: 'Máy in', area: '', label: 'Máy in' };
 const POSBUILD = document.documentElement.dataset.pos === '1';
 if (document.documentElement.dataset.own === '1') { O.full = true; document.body.classList.add('ownmode'); }
 if (REAL) document.body.classList.add('realmode');
-if (REAL && POSBUILD && matchMedia('(pointer: coarse)').matches) document.addEventListener('pointerdown', e => { if (document.fullscreenElement || !matchMedia('(display-mode: browser)').matches || !document.documentElement.requestFullscreen || e.target.closest?.('[data-a="ct-usb"]')) return; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }, true);
+if (REAL && POSBUILD) document.addEventListener('pointerup', e => { if (document.fullscreenElement || !matchMedia('(display-mode: browser)').matches || !document.documentElement.requestFullscreen || e.target.closest?.('[data-a="ct-usb"]')) return; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }, true);
 if (document.documentElement.dataset.ph === '1') document.body.classList.add('phmode');
 if (document.documentElement.dataset.oapp === '1') { O.full = true; O.appMode = true; document.body.classList.add('ownmode', 'oappmode'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (O.nav || O.fbq)) { O.nav = false; O.fbq = ''; renderOwner(); } });
@@ -6736,6 +6738,15 @@ function fbQrImgCard() {
     <p class="fb-hint">Tải ảnh mã QR lấy từ app ngân hàng hoặc MoMo (chụp màn hình cũng được). Máy quầy hiện ảnh này khi khách trả bằng chuyển khoản hoặc MoMo; khách quét rồi tự nhập số tiền.</p>
     <div class="fb-qrslots">${slot('bank')}${slot('momo')}</div>
     ${both ? `<div class="fb-qruse"><span>Khi khách chuyển khoản, máy quầy hiện</span><div class="fb-seg"><button data-a="qr-use" data-v="auto" aria-pressed="${S.bank.qrUse !== 'img'}">Mã tự tạo, điền sẵn số tiền</button><button data-a="qr-use" data-v="img" aria-pressed="${S.bank.qrUse === 'img'}">Ảnh đã tải lên</button></div></div>` : ''}</section>`;
+}
+/* ---------- p27: điện thoại nhân viên bỏ thanh tên + Đăng xuất ở đầu danh sách; tài khoản vào nút tròn cuối hàng khu ---------- */
+const offbarHtml = () => isClosed() ? `<div class="offbar">Quán tạm nghỉ: ${esc(isClosed().msg || '')} · đến ${dmy(tParse(isClosed().to || isClosed().from)).slice(0, 5)}</div>` : '';
+const initials = n => String(n || '?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('').toUpperCase();
+const acctBtn = () => `<button class="acct" data-a="ph-acct" aria-label="Tài khoản: ${esc(USERS.phone.name)}">${esc(initials(USERS.phone.name))}</button>`;
+Object.assign(A, { 'ph-acct': () => { P.acct = true; P.anim = true; }, 'ph-acct-x': () => { P.acct = false; } });
+function acctSheet() {
+  return sheet('Tài khoản', esc(USERS.phone.name), esc(USERS.phone.roleName || ''), `<p>Đã liên kết <b>${esc(LINK.phone?.counter || 'máy quầy')}</b>: order gửi về máy in của quầy.</p><p class="muted">Đăng xuất khi đổi người dùng điện thoại này. Lần sau đăng nhập cần nhập lại mã trên máy quầy.</p>`,
+    `<button class="btn sec" data-a="ph-acct-x">Đóng</button><button class="btn pri" data-a="logout" data-s="phone">Đăng xuất</button>`, 'ph-acct-x');
 }
 
 if (REAL) { SYON = true; syBoot(); } else { loadState(); render(); }
