@@ -1695,7 +1695,7 @@ body.phmode .phone{height:100vh;height:100dvh;min-height:0;max-width:none;margin
 .fb-qruse .fb-seg{display:flex;gap:6px}.fb-qruse .fb-seg button{padding:7px 12px;border-radius:999px;border:1px solid var(--line,#e3d3c5);background:transparent;font:inherit;cursor:pointer}
 .fb-qruse .fb-seg button[aria-pressed="true"]{background:var(--rose,#b8336a);border-color:var(--rose,#b8336a);color:#fff}
 </style>
-<script src="supabase.js"></script><script src="cauhinh.js"></script>
+<link rel="manifest" href="chu-app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script src="supabase.js"></script><script src="cauhinh.js"></script>
 </head>
 <body data-view="phone" data-right="counter">
 <header class="top">
@@ -2445,18 +2445,10 @@ function splitBlocks(src, nb, moved, srcTotal) {
 async function connectUsb() {
   try {
     const dev = await navigator.usb.requestDevice({ filters: [] });
-    await dev.open(); if (dev.configuration === null) await dev.selectConfiguration(1);
-    let pick = null;
-    for (const f of dev.configuration.interfaces) for (const a of f.alternates) {
-      const ep = a.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
-      if (ep && (!pick || (a.interfaceClass === 7 && pick.cls !== 7))) pick = { f: f.interfaceNumber, a: a.alternateSetting, ep: ep.endpointNumber, cls: a.interfaceClass };
-    }
-    if (!pick) throw new Error('thiết bị này không phải máy in');
-    await dev.claimInterface(pick.f); if (pick.a) await dev.selectAlternateInterface(pick.f, pick.a);
-    S.printer = { dev, ep: pick.ep }; toast('Đã kết nối máy in thật'); render();
+    await usbOpen(dev); toast('Đã kết nối máy in thật'); render();
   } catch (e) {
     if (e.name === 'NotFoundError') return;
-    toast(e.name === 'SecurityError' ? 'Khung xem trước này chặn USB. In thật chạy khi app đặt trên trang web của quán, như trang thử in.' : 'Không kết nối được: ' + e.message);
+    toast(e.name === 'SecurityError' ? 'Khung xem trước này chặn USB. In thật chạy khi app đặt trên trang web của quán, như trang thử in.' : (e.busy ? e.message : 'Không kết nối được máy in: ' + e.message));
   }
 }
 async function sendUsb(bytes) { for (let i = 0; i < bytes.length; i += 4096) await S.printer.dev.transferOut(S.printer.ep, bytes.subarray(i, i + 4096)); }
@@ -3031,7 +3023,7 @@ function posHome(t) {
       <p class="m">Máy in: ${S.printer ? 'USB đã kết nối' : 'đang in mô phỏng trên màn hình'} · Mạng: ${S.net ? 'đang kết nối' : 'mất kết nối'}</p>
       <p class="m">Điện thoại đã liên kết: ${LINK.devices.length} · mã liên kết ${LINK.code.slice(0, 3)} ${LINK.code.slice(3)}</p>
       <p class="sync ${S.queue.length ? 'bad' : ''}">Trạng thái đồng bộ: còn ${S.queue.length} phiếu chờ in</p>
-      <div class="btns"><button class="btn" data-a="nh-sync">Đồng bộ</button><button class="btn" data-a="pos-test">${I.print} In thử</button>${'usb' in navigator && !S.printer ? '<button class="btn" data-a="ct-usb">Kết nối máy in</button>' : ''}<button class="btn" data-a="ct-net" aria-pressed="${!S.net}">${S.net ? 'Thử mất mạng (demo)' : 'Có mạng lại'}</button>${activeStores().length > 1 ? `<label class="btn nh-st">Cơ sở của máy này <select data-set="pos-store" aria-label="Cơ sở của máy quầy">${activeStores().map(x => `<option value="${x.id}" ${x.id === S.cur ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>` : ''}</div></section>
+      <div class="btns"><button class="btn" data-a="nh-sync">Đồng bộ</button><button class="btn" data-a="pos-test">${I.print} In thử</button>${'usb' in navigator && !S.printer ? '<button class="btn" data-a="ct-usb">Kết nối máy in</button>' : ''}<button class="btn" data-a="ct-net" aria-pressed="${!S.net}">${S.net ? 'Thử mất mạng (demo)' : 'Có mạng lại'}</button>${REAL ? `<span class="btn nh-st">Máy quầy cơ sở ${esc(curStore().n)}</span>` : activeStores().length > 1 ? `<label class="btn nh-st">Cơ sở của máy này <select data-set="pos-store" aria-label="Cơ sở của máy quầy">${activeStores().map(x => `<option value="${x.id}" ${x.id === S.cur ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>` : ''}</div></section>
     <div class="nh-col"><section class="nhc"><button class="nh-ttl" data-a="fn-run" data-fn="shiftm"><b>Quản lý ca</b>${I.chev}</button>
       <p class="m">Mã ca: ${shiftCode()}</p><p class="m">${esc(S.shift.by)} · tiền đầu ca ${vnd(x.float)}đ · đã thu ${x.paid.length} hoá đơn</p>
       <div class="nhrow"><p class="m">Giờ mở ca: ${dLong(S.shift.at)} | <span class="ok2">Đang mở</span></p><span class="sp"></span><button class="btn soft" data-a="fn-run" data-fn="shiftm">Xem chi tiết</button></div></section>
@@ -3830,14 +3822,12 @@ function splashHtml() {
   <h1>AN COFFEE &amp; TEA</h1><p>Đang mở máy quầy…</p><div class="sbar"><i></i></div><small>Chạm để bỏ qua</small></div>`;
 }
 function openShiftHtml() {
-  const sf = C.sf || (C.sf = { by: S.shift.last?.by || STAFFN[0], float: S.shift.last?.float ?? 500000 }), d = new Date(), carry = openBills();
+  const sf = C.sf || (C.sf = { by: cashier(), float: S.shift.last?.float ?? 500000 }), d = new Date(), carry = openBills(); sf.by = cashier();
   return `<main class="oshift"><div class="osc"><div class="hd">${CUPROSE}<div><h2>Mở ca</h2><p>${WDAY[d.getDay()]}, ${dmy(Date.now())} · <span data-clock>${clockTxt()}</span> · Chi nhánh ${SHOP.branch}</p></div></div>
-    <h4>Ai đứng quầy ca này?</h4><div class="seg">${STAFFN.map(n => `<button data-a="sf-by" data-v="${n}" aria-pressed="${sf.by === n}">${n}</button>`).join('')}</div>
     <h4>Tiền đầu ca (tiền lẻ để thối cho khách)</h4><div class="seg">${[0, 300000, 500000, 1000000, 2000000].map(v => `<button data-a="sf-float" data-v="${v}" aria-pressed="${sf.float === v}">${v ? (v >= 1e6 ? v / 1e6 + ' triệu' : v / 1000 + 'k') : 'Không có'}</button>`).join('')}</div>
     <input class="ofield" id="sfloat" type="number" inputmode="numeric" min="0" step="1000" value="${sf.float}" aria-label="Tiền đầu ca, gõ số khác">
     ${carry.length ? `<div class="carry">Còn ${carry.length} hoá đơn đang mở từ ca trước (${carry.map(o => TB[o.tid].name).join(', ')}): chuyển sang ca này, thu tiền bình thường.</div>` : ''}
-    <button class="btn pri go" data-a="shift-open">Mở ca lúc <span data-clock>${clockTxt()}</span></button>
-    <small>${REAL ? 'Tên lấy từ app chấm công của cơ sở: người đang trong ca đứng đầu.' : 'Bản thật lấy tên người đứng quầy từ danh sách đã chấm công vào ca trên app chấm công.'}</small></div></main>`;
+    <button class="btn pri go" data-a="shift-open">Mở ca lúc <span data-clock>${clockTxt()}</span></button></div></main>`;
 }
 function posShiftSheet() {
   const x = shiftData(), sh = S.shift, cnt = C.cnt ?? x.expect;
@@ -4764,7 +4754,7 @@ function fbChange(t, ds) {
   if (k === 'bulk-f') { if (ds.k !== 'v') O.bulk[ds.k] = t.value; return ro(); }
   if (k === 'au-who') { O.auw = t.value; return ro(); }
   if (k === 'sp') { O.sp = t.value; return ro(); }
-  if (k === 'pos-store') { if (useStore(t.value)) toast(`Máy quầy đã chuyển sang cơ sở ${curStore().n} · ${curStore().pos}`); render(); return true; }
+  if (k === 'pos-store') { if (REAL) return; if (useStore(t.value)) toast(`Máy quầy đã chuyển sang cơ sở ${curStore().n} · ${curStore().pos}`); render(); return true; }
   return false;
 }
 function fbMove(id, d) { const m = BYID[id], same = MENU.filter(x => x.g === m.g && ownShown(x)), i = same.indexOf(m), o = same[i + d]; if (!o) return; const a = MENU.indexOf(m), b = MENU.indexOf(o); MENU[a] = o; MENU[b] = m; S.done.menu = true; audit('Đổi thứ tự món', `${m.n} ${d < 0 ? 'lên' : 'xuống'} (nhóm ${GNAME[m.g]})`, 'all'); }
@@ -6027,6 +6017,7 @@ TB.MAY = { id: 'MAY', name: 'Máy in', area: '', label: 'Máy in' };
 const POSBUILD = document.documentElement.dataset.pos === '1';
 if (document.documentElement.dataset.own === '1') { O.full = true; document.body.classList.add('ownmode'); }
 if (REAL) document.body.classList.add('realmode');
+if (REAL && POSBUILD && matchMedia('(pointer: coarse)').matches) document.addEventListener('pointerdown', e => { if (document.fullscreenElement || !matchMedia('(display-mode: browser)').matches || !document.documentElement.requestFullscreen || e.target.closest?.('[data-a="ct-usb"]')) return; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }, true);
 if (document.documentElement.dataset.ph === '1') document.body.classList.add('phmode');
 if (document.documentElement.dataset.oapp === '1') { O.full = true; O.appMode = true; document.body.classList.add('ownmode', 'oappmode'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (O.nav || O.fbq)) { O.nav = false; O.fbq = ''; renderOwner(); } });
@@ -6575,7 +6566,7 @@ async function syStart(scope, fresh) {
   await syPull();
   SY.loading = false; SY.ready = true; SY.started = true;
   syRealtime(); syPrefill(); syPair();
-  if (MODE === 'pos') { usbAuto(); syStaff(); setInterval(syStaff, 5 * 60000); }
+  if (MODE === 'pos') usbAuto();
   if (MODE === 'ph') {
     const lb = SY.link && SY.base.get('link|' + SY.link.key); if (SY.link && (!lb || lb.x)) { syForgetLink(); LINK.phone = null; }
     const m = location.hash.match(/lk=(\d{6})/); if (m && !LINK.phone) { history.replaceState(null, '', location.pathname); syLink(m[1]); }
@@ -6616,12 +6607,31 @@ function syStatus() {
 
 /* ---------- máy in USB: mở lại máy in đã cho phép ở lần trước ---------- */
 async function usbOpen(dev) {
-  await dev.open(); if (dev.configuration === null) await dev.selectConfiguration(1);
-  let pick = null;
-  for (const f of dev.configuration.interfaces) for (const a of f.alternates) { const ep = a.endpoints.find(e => e.direction === 'out' && e.type === 'bulk'); if (ep && (!pick || (a.interfaceClass === 7 && pick.cls !== 7))) pick = { f: f.interfaceNumber, a: a.alternateSetting, ep: ep.endpointNumber, cls: a.interfaceClass }; }
-  if (!pick) throw new Error('thiết bị này không phải máy in');
-  await dev.claimInterface(pick.f); if (pick.a) await dev.selectAlternateInterface(pick.f, pick.a);
-  S.printer = { dev, ep: pick.ep };
+  if (S.printer && S.printer.dev === dev && dev.opened) return;
+  if (!dev.opened) await dev.open();
+  if (dev.configuration === null) await dev.selectConfiguration(1);
+  const cand = [];
+  for (const f of dev.configuration.interfaces) for (const a of f.alternates) {
+    const ep = a.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
+    if (ep) cand.push({ f: f.interfaceNumber, a: a.alternateSetting, ep: ep.endpointNumber, cls: a.interfaceClass, claimed: f.claimed });
+  }
+  if (!cand.length) { await dev.close().catch(() => {}); throw new Error('Thiết bị này không phải máy in.'); }
+  cand.sort((x, y) => (y.cls === 7) - (x.cls === 7));
+  let last = null;
+  for (let round = 0; round < 2; round++) {
+    for (const c of cand) {
+      try {
+        if (!c.claimed) await dev.claimInterface(c.f);
+        if (c.a) await dev.selectAlternateInterface(c.f, c.a);
+        S.printer = { dev, ep: c.ep }; return;
+      } catch (e) { last = e; }
+    }
+    /* lần đầu không giữ được cổng: đặt lại máy in rồi thử lần nữa */
+    if (round === 0) { try { await dev.reset(); } catch (e) { } }
+  }
+  await dev.close().catch(() => {});
+  const err = new Error('Máy in đang bị chương trình khác giữ: app order cũ, trang thử in hoặc một tab khác của trang này. Tắt app đó, đóng các tab khác, rút dây USB máy in cắm lại rồi bấm Kết nối máy in USB.');
+  err.busy = true; err.cause = last; throw err;
 }
 async function usbAuto() {
   if (!('usb' in navigator) || S.printer) return;
