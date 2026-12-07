@@ -1671,6 +1671,7 @@ body.oappmode .pushn{left:50%;right:auto;margin-left:min(-190px,calc(-50vw + 14p
 .syscan{position:fixed;inset:0;z-index:95;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
 .syscan video{width:min(88vw,420px);aspect-ratio:1;object-fit:cover;border-radius:18px;border:3px solid #fff}
 .syscan p{color:#fff;margin:0;font-size:15px}
+.pushbar{display:flex;gap:10px;align-items:center;margin:8px 12px;padding:10px 12px;border-radius:14px;background:var(--rose-soft);color:var(--ink);font-size:14px;line-height:1.35}.pushbar>span{flex:1}.pushbar b{display:block}.pushbar small{display:block;color:var(--muted)}.pushbar .perr{color:var(--rose)}.pushbar .btn{flex:none;min-height:40px;padding:0 14px}.pushbar .px{flex:none;border:0;background:none;color:var(--muted);font-size:20px;min-width:36px;min-height:36px}.ncfg .pushbar{margin:0 0 12px}.pushbar.ok{background:var(--coffee-soft)}
 .syfatal{position:fixed;inset:0;z-index:99;background:var(--surface2,#fff8f0);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
 .syfatal b{font-size:20px}.syfatal p{max-width:420px;color:var(--muted,#8a7366);margin:0 0 6px}
 .qrsvg{display:block;width:100%;height:auto;background:#fff;border-radius:6px}
@@ -1709,7 +1710,7 @@ body.phmode .phone{height:100vh;height:100dvh;min-height:0;max-width:none;margin
 .vbl>div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:15px}
 .vbl .tot{border-top:1px dashed var(--line);margin-top:4px;padding-top:8px;font-weight:700}
 </style>
-<link rel="manifest" href="quay.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script>window.BH_VER="58b0327df0f2"</script><script src="supabase.js"></script><script src="cauhinh.js"></script>
+<link rel="manifest" href="quay.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script>window.BH_VER="7c1d29e04b13"</script><script src="supabase.js"></script><script src="cauhinh.js"></script>
 </head>
 <body data-view="phone" data-right="counter">
 <header class="top">
@@ -2729,7 +2730,7 @@ function phLink() {
   <div class="or"><span>hoặc nhập mã 6 số dưới mã QR</span></div>
   <form class="lcode" data-link="1" novalidate><input id="lcode" inputmode="numeric" maxlength="7" autocomplete="one-time-code" placeholder="••••••" value="${esc(f.code)}" aria-label="Mã liên kết 6 số"><button class="btn sec" type="submit">Liên kết</button></form>
   ${f.err ? `<p class="err" role="alert">${esc(f.err)}</p>` : ''}
-  <p class="lnote">${REAL ? 'Android: bấm Quét mã. iPhone: nhập 6 số dưới mã QR (hoặc mở Camera quét mã).' : 'Khung xem trước của demo không mở được camera. Bản thật mở camera sau của điện thoại để quét.'}</p></div>`;
+  <p class="lnote">${REAL ? (IS_IOS && !IS_APP() ? 'Đang mở trong Safari. Nếu đã thêm app Order ra màn hình chính, hãy mở app đó rồi bấm Quét ngay trong app: liên kết làm ở Safari không sang được app ngoài màn hình chính.' : 'Bấm Quét mã và cho phép dùng camera. Liên kết một lần, tắt app mở lại không phải quét lại. Không quét được thì nhập 6 số dưới mã QR.') : 'Khung xem trước của demo không mở được camera. Bản thật mở camera sau của điện thoại để quét.'}</p></div>`;
 }
 function doLink(viaScan) {
   if (REAL) { if (viaScan) syScan(); else { const c = LINK.f.code.replace(/\D/g, ''); if (c.length !== 6) { LINK.f.err = 'Nhập đủ 6 số đang hiện trên máy quầy.'; return; } syLink(c); } return; }
@@ -4511,7 +4512,7 @@ function fbNotif(f) {
   const row = (t, sub, ctl) => `<div class="ncr"><span><b>${t}</b><small>${sub}</small></span>${ctl}</div>`;
   const item = n => `<button class="nt g-${n.grp} ${n.read ? '' : 'un'} ${n.warn ? 'warn' : ''}" data-a="nt-read" data-id="${n.id}"><i></i><span><b>${esc(n.title)}</b><small>${esc(n.body)}</small></span><time>${n.at >= dayStart() ? hm(n.at) : dmy(n.at).slice(0, 5) + ' ' + hm(n.at)}</time></button>`;
   return fbHd('Thông báo', '', un ? `<button class="fb-btn ghost" data-a="nt-all">Đánh dấu đã đọc ${un} thông báo</button>` : '') + `<div class="fb-two nt2"><div class="fb-card fb-pad ntl">${list.length ? list.slice(0, 150).map(item).join('') : fbEmpty('Chưa có thông báo nào')}</div>
-    <aside class="fb-card fb-pad ncfg"><h3>Báo cho tôi khi</h3>
+    <aside class="fb-card fb-pad ncfg">${pushBar()}<h3>Báo cho tôi khi</h3>
       ${row('Món, hoá đơn bị huỷ hoặc bỏ', 'Huỷ món, đổi món, làm lại miễn phí, đóng hoá đơn không thu', sw('loss', 'Báo huỷ, bỏ'))}
       ${row('Hoá đơn thanh toán', 'Số tiền, cách trả, giảm giá, người thu', sw('pay', 'Báo thanh toán'))}
       ${S.ncfg.pay ? `<div class="fb-chips sm">${[[0, 'Mọi hoá đơn'], [-1, 'Chỉ khi có giảm giá'], [200000, 'Từ 200k'], [500000, 'Từ 500k']].map(([v, t]) => `<button data-a="nc-min" data-v="${v}" aria-pressed="${(S.ncfg.payMin || 0) === v}">${t}</button>`).join('')}</div>` : ''}
@@ -4806,6 +4807,7 @@ function oaHtml() {
   return `<div class="oa">
     <header class="oa-top"><span class="oa-logo">${fbCatLogo}</span><div class="oa-hi"><b>Báo cáo tài chính</b><small>${esc(S.brand.name)} · ${dmy(Date.now())} <span data-clock>${hm(Date.now())}</span></small></div>
       <button class="oa-bell" data-a="oa-menu" aria-label="Mở thêm: web chủ, đăng xuất"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></header>
+    ${pushBar()}
     ${S.stores.length > 1 ? `<div class="oa-stores" role="group" aria-label="Cơ sở">${[['all', 'Mọi cơ sở'], ...S.stores.filter(s => s.on).map(s => [s.id, s.n])].map(([v, t]) => oaBtn('oa-st', `data-v="${v}" aria-pressed="${O.store === v}"`, esc(t))).join('')}</div>` : ''}
     ${range}
     <main class="oa-main" data-keep="oam">${body}</main>
@@ -5193,7 +5195,7 @@ function owNotif() {
   return `<div class="ntg"><div>
       <div class="fil"><div class="seg">${[['all', 'Tất cả'], ...Object.entries(NGRP)].map(([k, v]) => `<button data-a="nt-f" data-v="${k}" aria-pressed="${f === k}">${v}${k !== 'all' && cnt(k) ? ' · ' + cnt(k) : ''}</button>`).join('')}</div>${un ? `<button class="btn ghost" data-a="nt-all">Đánh dấu đã đọc ${un} thông báo</button>` : ''}</div>
       <div class="ntl">${list.length ? list.slice(0, 150).map(item).join('') : `<p class="hint2">Chưa có thông báo nào. Thông báo hiện khi thu ngân mở, đóng ca, thu tiền, huỷ món hoặc đóng hoá đơn không thu.</p>`}</div></div>
-    <aside class="ncfg"><h3>Báo cho tôi khi</h3>
+    <aside class="ncfg">${pushBar()}<h3>Báo cho tôi khi</h3>
       ${row('Món, hoá đơn bị huỷ hoặc bỏ', 'Huỷ món, đổi món, làm lại miễn phí, đóng hoá đơn không thu tiền, hoá đơn huỷ hết món', sw('loss', 'Báo huỷ, bỏ'))}
       ${row('Hoá đơn thanh toán', 'Số tiền, cách trả, giảm giá, người thu', sw('pay', 'Báo thanh toán'))}
       ${S.ncfg.pay ? `<div class="seg ncmin">${[[0, 'Mọi hoá đơn'], [200000, 'Từ 200k'], [500000, 'Từ 500k']].map(([v, t]) => `<button data-a="nc-min" data-v="${v}" aria-pressed="${(S.ncfg.payMin || 0) === v}">${t}</button>`).join('')}</div>` : ''}
@@ -6518,26 +6520,61 @@ async function syLink(code) {
 function syPair() { if (REAL && MODE === 'pos' && USERS.counter && SY.sb && SY.me?.role === 'cashier') SY.sb.rpc('ord_pair_set', { p_code: LINK.code }).then(({ error }) => { if (error) console.warn('Mã liên kết:', error.message); }); }
 function linkUrl() { return location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'nhanvien.html#lk=' + LINK.code; }
 function linkQR() { try { return QRG.svg(linkUrl()); } catch (e) { return ''; } }
-/* quét QR bằng camera trong app (Android Chrome có BarcodeDetector); máy khác: nhập 6 số hoặc quét bằng camera điện thoại */
+/* p29: quét QR bằng camera ngay trong app, cả iPhone và app đã thêm ra màn hình chính.
+   Android Chrome dùng BarcodeDetector có sẵn; máy không có (iPhone) thì tải bộ đọc mã jsqr.js lần đầu bấm Quét. */
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_APP = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+function syLoadJsQR() {
+  if (window.jsQR) return Promise.resolve();
+  if (SY.jsqrP) return SY.jsqrP;
+  return SY.jsqrP = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'jsqr.js?v=' + (window.BH_VER || '');
+    s.onload = () => (window.jsQR ? res() : rej(new Error('Không tải được bộ đọc mã QR')));
+    s.onerror = () => { SY.jsqrP = null; s.remove(); rej(new Error('Không tải được bộ đọc mã QR, kiểm tra mạng')); };
+    document.head.append(s);
+  });
+}
+function camErr(e) {
+  const n = e && e.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return IS_IOS
+    ? 'App chưa được dùng camera. Vào Cài đặt → Ứng dụng → Safari → Camera, chọn Hỏi hoặc Cho phép. Tắt hẳn app Order, mở lại, bấm Quét và chọn Cho phép. Trong lúc đó nhập 6 số dưới mã QR.'
+    : 'App chưa được dùng camera. Giữ biểu tượng app Order → Thông tin ứng dụng → Quyền → Camera → Cho phép (hoặc trong Chrome: ⋮ → Cài đặt → Cài đặt trang web → Camera). Trong lúc đó nhập 6 số dưới mã QR.';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'Không tìm thấy camera trên máy này. Nhập 6 số dưới mã QR.';
+  if (n === 'NotReadableError' || n === 'AbortError') return 'Camera đang bị app khác dùng. Tắt app đang dùng camera rồi bấm Quét lại, hoặc nhập 6 số.';
+  return 'Không mở được camera: ' + ((e && (e.message || e.name)) || 'lỗi lạ') + '. Nhập 6 số dưới mã QR.';
+}
 async function syScan() {
-  const f = LINK.f;
-  if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) { f.err = 'Máy này chưa quét được ngay trong app: mở Camera của điện thoại quét mã trên máy quầy, hoặc nhập 6 số.'; render(); return; }
+  const f = LINK.f; f.err = '';
+  if (!navigator.mediaDevices?.getUserMedia) { f.err = 'Máy này không cho app mở camera. Nhập 6 số dưới mã QR trên máy quầy.'; render(); return; }
   let stream, stop = false;
-  const ov = document.createElement('div'); ov.className = 'syscan'; ov.innerHTML = '<video playsinline muted></video><p>Hướng camera vào mã QR trên máy quầy</p><button class="btn sec">Huỷ</button>';
+  const ov = document.createElement('div'); ov.className = 'syscan'; ov.innerHTML = '<video playsinline autoplay muted></video><p>Hướng camera vào mã QR trên máy quầy</p><button class="btn sec">Huỷ</button>';
   document.body.append(ov);
   const end = () => { stop = true; stream?.getTracks().forEach(t => t.stop()); ov.remove(); };
   ov.querySelector('button').onclick = end;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    const v = ov.querySelector('video'); v.srcObject = stream; await v.play();
-    const det = new BarcodeDetector({ formats: ['qr_code'] });
+    const hasBD = 'BarcodeDetector' in window, libP = hasBD ? null : syLoadJsQR();
+    libP?.catch(() => { });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    if (stop) { stream.getTracks().forEach(t => t.stop()); return; }
+    const v = ov.querySelector('video'); v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = stream; await v.play().catch(() => { });
+    let det = null;
+    if (hasBD) { try { const fm = await BarcodeDetector.getSupportedFormats?.(); if (!fm || fm.includes('qr_code')) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { det = null; } }
+    if (!det) await (libP || syLoadJsQR());
+    const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+    const read = async () => {
+      if (det) { const r = await det.detect(v).catch(() => []); return r[0]?.rawValue || ''; }
+      const w = v.videoWidth, h = v.videoHeight; if (!w || !h) return '';
+      const k = Math.min(1, 720 / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      g.drawImage(v, 0, 0, cv.width, cv.height);
+      const im = g.getImageData(0, 0, cv.width, cv.height);
+      return window.jsQR(im.data, im.width, im.height, { inversionAttempts: 'dontInvert' })?.data || '';
+    };
     while (!stop) {
-      const r = await det.detect(v).catch(() => []);
-      const raw = r[0]?.rawValue || '', m = raw.match(/lk=(\d{6})/) || raw.match(/^(\d{6})$/);
-      if (m) { end(); f.code = m[1]; syLink(m[1]); return; }
-      await new Promise(res => setTimeout(res, 250));
+      const raw = await read().catch(() => ''), m = raw.match(/lk=(\d{6})/) || raw.match(/^\s*(\d{6})\s*$/);
+      if (m) { end(); f.code = m[1]; try { navigator.vibrate?.(30); } catch (e) { } syLink(m[1]); return; }
+      await new Promise(res => setTimeout(res, det ? 250 : 150));
     }
-  } catch (e) { end(); f.err = 'Không mở được camera: ' + (e.message || e.name) + '. Nhập 6 số dưới mã QR.'; render(); }
+  } catch (e) { const was = stop; end(); if (!was) { f.err = /bộ đọc mã/.test(e?.message || '') ? e.message + '. Nhập 6 số dưới mã QR.' : camErr(e); render(); } }
 }
 
 /* ---------- đăng nhập ---------- */
@@ -6588,11 +6625,22 @@ async function syStart(scope, fresh) {
   syRealtime(); syPrefill(); syPair();
   if (MODE === 'pos') usbAuto();
   if (MODE === 'ph') {
-    const lb = SY.link && SY.base.get('link|' + SY.link.key); if (SY.link && (!lb || lb.x)) { syForgetLink(); LINK.phone = null; }
+    if (SY.link) await syCheckLink();
     const m = location.hash.match(/lk=(\d{6})/); if (m && !LINK.phone) { history.replaceState(null, '', location.pathname); syLink(m[1]); }
   }
-  if (OWNERM && SY.me.role === 'admin') syLoadCashiers();
+  if (OWNERM && SY.me.role === 'admin') { syLoadCashiers(); pushCheck(); }
   syStatus(); render(); syKick(100);
+}
+/* p29: mở lại app thì giữ liên kết. Chỉ bỏ liên kết khi máy chủ trả lời chắc chắn là máy quầy đã gỡ
+   (trước đây: dữ liệu trên máy chưa kịp có dòng liên kết, hoặc mạng chập lúc mở app, là bắt quét lại). */
+async function syCheckLink() {
+  const lb = SY.base.get('link|' + SY.link.key);
+  if (lb && lb.x) { syForgetLink(); LINK.phone = null; return; }
+  if (lb) return;
+  try {
+    const { data, error } = await SY.sb.from('ord_rows').select('deleted').eq('kind', 'link').eq('key', SY.link.key).maybeSingle();
+    if (!error && (!data || data.deleted)) { syForgetLink(); LINK.phone = null; }
+  } catch (e) { }
 }
 async function syStaff() {
   try { const { data } = await SY.sb.rpc('ord_staff'); if (Array.isArray(data) && data.length) { STAFFN = data.map(x => x.name); if (C.sf && !STAFFN.includes(C.sf.by) && !S.shift.open) C.sf.by = STAFFN[0]; syRender(); } } catch (e) { }
@@ -6687,6 +6735,7 @@ async function syBoot() {
     return;
   }
   SY.sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { storageKey: 'banhang-auth', persistSession: true, autoRefreshToken: true } });
+  try { navigator.storage?.persist?.(); } catch (e) { }
   SY.sb.auth.onAuthStateChange((ev, ses) => { if (ev === 'SIGNED_OUT' && SY.started) location.reload(); if (ses?.access_token) SY.sb.realtime.setAuth(ses.access_token); });
   render();
   const { data } = await SY.sb.auth.getSession();
@@ -6894,6 +6943,75 @@ if (REAL && UPD.ver) {
   document.addEventListener('visibilitychange', () => updCheck());
   addEventListener('online', () => updCheck());
 }
+
+/* ---------- p29: thông báo đẩy ra điện thoại chủ quán (kể cả khi app đang tắt) ----------
+   App chủ đăng ký service worker sw.js của thư mục banhang, xin quyền thông báo, lưu thiết bị lên Supabase.
+   Máy chủ: mỗi thông báo mới (huỷ món, thanh toán, mở đóng ca…) được xếp vào hàng đợi push và gửi đi ngay. */
+const PUSHB = { st: '', busy: false, err: '', hide: false, ok: '' };
+try { PUSHB.hide = sessionStorage.getItem('bh_push_hide') === '1'; } catch (e) { }
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); const b = atob(s + '='.repeat((4 - s.length % 4) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+function pushReg() { return navigator.serviceWorker.register('sw.js', { scope: './' }); }
+async function pushActive(reg) {
+  if (reg.active) return reg;
+  const w = reg.installing || reg.waiting;
+  if (w) await new Promise(res => { const t = setTimeout(res, 10000); w.addEventListener('statechange', () => { if (w.state === 'activated') { clearTimeout(t); res(); } }); });
+  return reg;
+}
+async function pushSave(sub) {
+  const j = sub.toJSON(), k = j.keys || {};
+  const { error } = await SY.sb.rpc('ord_push_save', { p_endpoint: sub.endpoint, p_p256dh: k.p256dh || b64u(sub.getKey('p256dh')), p_auth: k.auth || b64u(sub.getKey('auth')), p_ua: navigator.userAgent.slice(0, 300) });
+  if (error) throw new Error(/ord_push_save|function/i.test(error.message) ? 'Máy chủ chưa có phần thông báo bán hàng: chạy file supabase/migrations/0014_thong_bao_ban_hang.sql trong Supabase rồi thử lại.' : error.message);
+}
+async function pushCheck() {
+  if (!REAL || !OWNERM) return;
+  if (!pushOk()) { PUSHB.st = IS_IOS && !IS_APP() ? 'ios-tab' : 'nosupport'; syRender(); return; }
+  if (Notification.permission === 'denied') { PUSHB.st = 'denied'; syRender(); return; }
+  try {
+    const reg = await pushReg(), sub = await reg.pushManager.getSubscription();
+    if (sub && Notification.permission === 'granted') { PUSHB.st = 'on'; pushSave(sub).catch(e => console.warn('Lưu thiết bị nhận thông báo:', e.message)); }
+    else PUSHB.st = 'off';
+  } catch (e) { PUSHB.st = 'off'; }
+  syRender();
+}
+async function pushOn() {
+  if (PUSHB.busy) return;
+  PUSHB.busy = true; PUSHB.err = '';
+  let perm;
+  try { perm = await Notification.requestPermission(); } catch (e) { perm = Notification.permission; }
+  render();
+  try {
+    if (perm !== 'granted') { PUSHB.st = perm === 'denied' ? 'denied' : 'off'; throw new Error(perm === 'denied' ? '' : 'Bạn chưa bấm Cho phép thông báo.'); }
+    const reg = await pushActive(await pushReg());
+    const { data, error } = await SY.sb.functions.invoke('push', { body: { action: 'setup', origin: location.origin } });
+    if (error || !data?.ok || !data.publicKey) throw new Error('Chưa lấy được khoá thông báo từ máy chủ: ' + (data?.error || error?.message || 'thử lại sau'));
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) { const cur = sub.options?.applicationServerKey; if (cur && b64u(cur) !== data.publicKey) { await sub.unsubscribe().catch(() => { }); sub = null; } }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(data.publicKey) });
+    await pushSave(sub);
+    PUSHB.st = 'on'; PUSHB.ok = 'Đã bật. Điện thoại sẽ nhận một thông báo thử.';
+    SY.sb.functions.invoke('push', { body: { action: 'test', app: 'ban', origin: location.origin } }).catch(() => { });
+  } catch (e) { PUSHB.err = e.message || ''; }
+  PUSHB.busy = false; render();
+}
+function pushBar() {
+  if (!REAL || !OWNERM || !PUSHB.st) return '';
+  if (PUSHB.st === 'on') return PUSHB.ok ? `<div class="pushbar ok" role="status"><span><b>Thông báo ra điện thoại: đang bật</b><small>${esc(PUSHB.ok)}</small></span><button class="px" data-a="push-x" aria-label="Đóng">×</button></div>` : '';
+  if (PUSHB.hide && !PUSHB.err) return '';
+  const T = {
+    off: ['Nhận thông báo ra điện thoại', 'Huỷ món, thanh toán, mở đóng ca… hiện lên điện thoại ngay cả khi app đang tắt.'],
+    'ios-tab': ['Muốn nhận thông báo ra điện thoại?', 'iPhone chỉ cho app đã thêm ra màn hình chính nhận thông báo: bấm nút Chia sẻ → Thêm vào MH chính, rồi mở app Chủ quán từ biểu tượng và bấm Bật ở đây.'],
+    denied: ['Thông báo đang bị chặn', IS_IOS ? 'Vào Cài đặt → Thông báo → Chủ quán → bật Cho phép thông báo, rồi mở lại app.' : 'Giữ biểu tượng app Chủ quán → Thông tin ứng dụng → Thông báo → Cho phép (hoặc trong Chrome: biểu tượng cạnh địa chỉ → Quyền → Thông báo), rồi mở lại app.'],
+    nosupport: ['Máy này chưa nhận được thông báo đẩy', IS_IOS ? 'Cần iPhone chạy iOS 16.4 trở lên, mở app Chủ quán từ màn hình chính.' : 'Hãy mở bằng Chrome, rồi cài app Chủ quán ra màn hình chính.'],
+  }[PUSHB.st] || ['', ''];
+  return `<div class="pushbar" role="region" aria-label="Thông báo ra điện thoại"><span><b>${T[0]}</b><small>${T[1]}</small>${PUSHB.err ? `<small class="perr" role="alert">${esc(PUSHB.err)}</small>` : ''}</span>${PUSHB.st === 'off' ? `<button class="btn pri" data-a="push-on" ${PUSHB.busy ? 'disabled' : ''}>${PUSHB.busy ? 'Đang bật…' : 'Bật'}</button>` : ''}<button class="px" data-a="push-x" aria-label="Để sau">×</button></div>`;
+}
+Object.assign(A, {
+  'push-on': () => { pushOn(); },
+  'push-x': () => { PUSHB.ok = ''; PUSHB.err = ''; if (PUSHB.st !== 'on') { PUSHB.hide = true; try { sessionStorage.setItem('bh_push_hide', '1'); } catch (e) { } } },
+});
+if (REAL && OWNERM && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data?.type === 'bh-push-open') { O.app && (O.app.sheet = null); syPull(); } });
 
 if (REAL) { SYON = true; syBoot(); } else { loadState(); render(); }
 setInterval(updateTimes, 30000);
